@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js';
-const W0=1080,H0=1920, DUR=41.8;
+const W0=1080,H0=1920, DUR=42.5;
 // ---- world: orig screenshot px (~1 m). three: X = x-603, Z = y-1325
 const OX=603, OZ=1325, TW=1206, TH=1690, TY0=480;
 const P=(x,y)=>[x-OX,y-OZ];
@@ -18,8 +18,8 @@ function mono(ts,vs,t){const n=ts.length;if(t<=ts[0])return vs[0];if(t>=ts[n-1])
   let i=0;while(t>ts[i+1])i++;const h=ts[i+1]-ts[i],u=(t-ts[i])/h;
   return (2*u**3-3*u**2+1)*vs[i]+(u**3-2*u**2+u)*h*m[i]+(-2*u**3+3*u**2)*vs[i+1]+(u**3-u**2)*h*m[i+1];}
 // camera keys: t, targetX, targetY(orig), dist, pitch(deg below horizon), azimuth(deg, 0 = looking north)
-const CAM=[[0,600,1480,1250,64,-14],[4.3,605,1495,1120,60,-22],[8.3,650,1560,950,52,-40],
- [12.6,790,1735,560,30,-66],[16.2,785,1742,585,31,-70],[19.6,760,1720,650,35,-76],[30,660,1600,820,48,-96],[41.8,640,1575,860,50,-110]];
+const CAM=[[0,600,1480,1250,64,-14],[4.3,605,1495,1120,60,-22],[8.6,650,1560,950,52,-40],
+ [13.3,790,1735,560,30,-66],[16.9,785,1742,585,31,-70],[20.3,760,1720,650,35,-76],[30.7,660,1600,820,48,-96],[42.5,640,1575,860,50,-110]];
 const camAt=t=>{const ts=CAM.map(k=>k[0]);return [1,2,3,4,5].map(j=>mono(ts,CAM.map(k=>k[j]),t));};
 
 // ---- three setup
@@ -54,7 +54,7 @@ const S=2.0; // stylised scale for legibility
 
 // ---- Helios gas station
 const hel=new THREE.Group(); {
-  const [x,z]=P(HEL[0]+4,HEL[1]+20); hel.position.set(x,0,z); hel.rotation.y=1.05;
+  const [x,z]=P(801.2,1721.9); hel.position.set(x,0,z); hel.rotation.y=0.5586;
   const s=new THREE.Group(); s.scale.setScalar(S); hel.add(s);
   // canopy
   const cw=40,cd=22,ch=7;
@@ -66,23 +66,23 @@ const hel=new THREE.Group(); {
   {const top=box(cw-0.2,0.3,cd-0.2,M(0xd9dcdf)); top.position.set(0,ch+1.0,0); s.add(top);}
   // logo on front fascia (south side = +z)
   const lg=new THREE.Mesh(new THREE.PlaneGeometry(16,2.2),new THREE.MeshBasicMaterial({map:textTex('helios',{bg:'#1f5fd6',font:'italic 800 170px Inter'})}));
-  lg.position.set(0,ch+1.4,cd/2+0.75); s.add(lg);
+  lg.position.set(0,ch+1.5,cd/2+0.6); s.add(lg); const lg2=lg.clone(); lg2.position.set(0,ch+1.5,-cd/2-0.6); lg2.rotation.y=Math.PI; s.add(lg2);
   // pump islands + columns
   for(const px of [-10,10]){const col=box(2.2,ch,2.2,M(0x1f5fd6)); col.position.set(px,ch/2,0); s.add(col);
     const isl=box(6,0.6,2.6,M(0xcfcfcf)); isl.position.set(px,0.3,0); s.add(isl);
     const pump=box(1.4,2.4,1,M(0xf4f4f4)); pump.position.set(px+2.2,1.5,0); s.add(pump);}
   // shop building (west, set back)
-  const shop=box(30,5.5,12,M(0xa9adb3)); shop.position.set(-38,2.75,-4); s.add(shop);
-  const glass=new THREE.Mesh(new THREE.PlaneGeometry(14,3),M(0x2b3d52,{roughness:.15,metalness:.6})); glass.position.set(-33,2.4,2.02); s.add(glass);
-  const strip=box(30.2,0.9,0.4,M(0x1f5fd6)); strip.position.set(-38,5.0,2.1); s.add(strip);
-  const pole=box(1,16,1,M(0x9aa0a6)); pole.position.set(26,8,8); s.add(pole);
-  const sign=box(5,6,0.8,M(0x1f5fd6)); sign.position.set(26,17,8); s.add(sign);
-  const st=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.4),new THREE.MeshBasicMaterial({map:textTex('helios',{bg:'#1f5fd6',font:'italic 800 170px Inter'})})); st.position.set(26,18.6,8.45); s.add(st);
+  const shop=box(30,5.5,12,M(0xa9adb3)); shop.position.set(42,2.75,1); s.add(shop);
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(14,3),M(0x2b3d52,{roughness:.15,metalness:.6})); glass.position.set(40,2.4,7.02); s.add(glass);
+  const strip=box(30.2,0.9,0.4,M(0x1f5fd6)); strip.position.set(42,5.0,7.1); s.add(strip);
+  const pole=box(1,16,1,M(0x9aa0a6)); pole.position.set(-25,8,-13); s.add(pole);
+  const sign=box(5,6,0.8,M(0x1f5fd6)); sign.position.set(-25,17,-13); sign.rotation.y=-0.6; s.add(sign);
+  const st=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.4),new THREE.MeshBasicMaterial({map:textTex('helios',{bg:'#1f5fd6',font:'italic 800 170px Inter'})})); st.position.set(-25,18.6,-13); st.rotation.y=-0.6; st.translateZ(0.45); s.add(st);
 }
 scene.add(hel);
 // ---- Fatima cafe
 const fat=new THREE.Group(); {
-  const [x,z]=P(FAT[0]-6,FAT[1]+8); fat.position.set(x,0,z); fat.rotation.y=1.15;
+  const [x,z]=P(970,1842); fat.position.set(x,0,z); fat.rotation.y=1.15;
   const s=new THREE.Group(); s.scale.setScalar(S); fat.add(s);
   const w=30,d=16,h=5;
   const walls=box(w,h,d,M(0xEADBA6,{roughness:.9})); walls.position.y=h/2; s.add(walls);
@@ -120,16 +120,41 @@ scene.add(pin);
 function ripple(){const r=new THREE.Mesh(new THREE.RingGeometry(.9,1,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.y=1;scene.add(r);return r;}
 const rpH=ripple(), rpF=ripple();
 
+// ---- traffic
+const ROADS=await (await fetch('roads.json')).json();
+const curves={}; for(const k in ROADS){curves[k]=new THREE.CatmullRomCurve3(ROADS[k].map(([x,y])=>{const [X,Z]=P(x,y);return new THREE.Vector3(X,0,Z);}),false,'centripetal');}
+const lens={}; for(const k in curves) lens[k]=curves[k].getLength();
+function car(col,truck=false){const g=new THREE.Group(); const s=new THREE.Group(); s.scale.setScalar(3.2); g.add(s);
+  const paint=M(col,{roughness:.35,metalness:.35}), dark=M(0x1b1f24,{roughness:.3,metalness:.4}), tyre=M(0x111111,{roughness:.9});
+  if(!truck){const b=box(1.9,0.75,4.4,paint); b.position.y=0.7; s.add(b); const c=box(1.65,0.62,2.3,dark); c.position.set(0,1.38,-0.25); s.add(c);
+    const rf=box(1.5,0.08,2.0,paint); rf.position.set(0,1.72,-0.25); s.add(rf);}
+  else{const cab=box(2.3,2.2,2.2,paint); cab.position.set(0,1.45,3.4); s.add(cab); const ws=box(2.0,0.8,0.1,dark); ws.position.set(0,1.9,4.52); s.add(ws);
+    const tr=box(2.5,2.8,8.8,M(0xf2f2f0,{roughness:.6})); tr.position.set(0,1.8,-2.4); s.add(tr);}
+  const L=truck?4.2:1.4; for(const sx of [-1,1])for(const sz of [-L,L]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.3,12),tyre); w.rotation.z=Math.PI/2; w.position.set(sx*(truck?1.1:0.92),0.36,sz); s.add(w);}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); scene.add(g); return g;}
+const TRAFFIC=[ // road, dir(+1 along points / -1), speed u/s, phase, color, truck
+ ['r1',1,20,0.05,0xf4f4f4],['r1',-1,18,0.35,0xc8102e],['r1',1,17,0.62,0x9aa3ad,true],['r1',-1,22,0.85,0x1d3557],
+ ['r2',1,24,0.10,0x2b2b2b],['r2',-1,21,0.30,0xffffff,true],['r2',1,19,0.55,0x5c7c9a],['r2',-1,25,0.78,0xe0e0e0],
+ ['r3',1,20,0.20,0xb0b8c0],['r3',-1,18,0.70,0x8b1e1e],
+ ['r1',1,19,0.20,0x3a5a40],['r1',-1,20,0.50,0xf6f6f6],['r1',1,23,0.42,0x0b3d91],
+ ['r4',1,19,0.15,0xf0f0f0],['r4',-1,18,0.38,0x9c2b2b],['r4',1,22,0.82,0xcfd4da],['r4',-1,21,0.60,0x264653,true],
+ ['r6',1,16,0.25,0x444444],['r6',-1,17,0.75,0xd9d9d9]].map(([r,d,v,ph,c,tr])=>({r,d,v,ph,mesh:car(c,!!tr)}));
+const _p=new THREE.Vector3(),_t=new THREE.Vector3();
+function drawTraffic(t){for(const c of TRAFFIC){const L=lens[c.r];let u=((c.ph+c.d*c.v*t/L)%1+1)%1;
+  curves[c.r].getPointAt(u,_p); curves[c.r].getTangentAt(u,_t); if(c.d<0)_t.negate();
+  const off=6.5; c.mesh.position.set(_p.x-_t.z*off,0,_p.z+_t.x*off); c.mesh.lookAt(c.mesh.position.x+_t.x,0,c.mesh.position.z+_t.z);
+  const edge=Math.min(u,1-u)*L; c.mesh.scale.setScalar(clamp(edge/25,0.001,1));}}
+
 // ---- overlay helpers
 const proj=(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(cam);return [(v.x+1)/2*W0,(1-v.y)/2*H0,v.z];};
 const SUBS=[
  [0.0,4.25,"Продаётся земельный участок [*1,11* *гектара*]",[0.05,0.46,1.08,1.66,3.24]],
- [4.45,8.25,"*Сарыозек,* трасса [*Алматы* *–* *Өскемен*]",[5.62,6.54,6.98,7.2,7.4]],
- [10.3,16.3,"Рядом *АЗС* и *кафе* — каждый день [*поток* *машин*]",[10.36,10.68,11.56,12.5,12.8,13.54,13.96,14.7,15.06]],
- [19.6,26.55,"Назначение: *кафе,* *автомойка,* *гостиница,* *сауна,* [*жилой* *дом*]",[20.02,22.64,23.38,24.28,25.2,25.9,26.05]],
- [26.65,34.6,"Готовое место для *придорожного* *бизнеса*",[26.64,27.48,27.74,28.08,28.82]],
- [34.75,38.4,"*Частная* *собственность,* *без* *обременений,* участок *делимый*",null],
- [38.5,41.05,"*Звоните* — покажем участок лично",[38.52,39.1,39.38,39.86,40.38]]];
+ [4.45,9.35,"Трассы [*Алматы* *–* *Хоргос*] и [*Алматы* *–* *Өскемен*]",[6.4,6.98,7.25,7.72,8.15,8.35,8.55,8.7]],
+ [11.0,17.0,"Рядом *АЗС* и *кафе* — каждый день [*поток* *машин*]",[11.06,11.38,12.26,13.2,13.5,14.24,14.66,15.4,15.76]],
+ [20.3,27.25,"Назначение: *кафе,* *автомойка,* *гостиница,* *сауна,* [*жилой* *дом*]",[20.72,23.34,24.08,24.98,25.9,26.6,26.75]],
+ [27.35,35.3,"Готовое место для *придорожного* *бизнеса*",[27.34,28.18,28.44,28.78,29.52]],
+ [35.45,39.1,"*Частная* *собственность,* *без* *обременений,* участок *делимый*",null],
+ [39.2,41.75,"*Звоните* — покажем участок лично",[39.22,39.8,40.08,40.56,41.08]]];
 const subEl=document.getElementById('sub');let subIdx=-1,subWords=[];
 function setSub(i){if(i===subIdx)return;subIdx=i;subEl.innerHTML='';subWords=[];if(i<0)return;let par=subEl;
   SUBS[i][2].split(' ').forEach(w=>{if(w.startsWith('[')){const g=document.createElement('span');g.className='g';subEl.appendChild(g);par=g;w=w.slice(1);}
@@ -146,7 +171,7 @@ function card(id,t,a,b,rows){const el=document.getElementById(id),pin=eOut(ramp(
   if(rows)[...el.querySelectorAll('.row')].forEach((r,j)=>{const p=eOut(ramp(t,rows[j],rows[j]+0.5));
     r.style.opacity=p.toFixed(3);r.style.transform=`translateY(${((1-p)*30).toFixed(2)}px)`;});}
 
-const HEL_T=10.6, FAT_T=12.45;
+const HEL_T=11.3, FAT_T=13.15;
 function render(t){
   // camera
   const [tx,ty,dist,pitch,az]=window.CAMOVR||camAt(t); const [X,Z]=P(tx,ty);
@@ -163,9 +188,10 @@ function render(t){
   for(const [g,t0,rp] of [[hel,HEL_T,rpH],[fat,FAT_T,rpF]]){const e=eBack(ramp(t,t0,t0+0.9));
     g.scale.set(1,Math.max(0.001,e),1); g.visible=t>t0;
     const ph=ramp(t,t0,t0+1.4); rp.position.set(g.position.x,1,g.position.z); rp.scale.setScalar(20+ph*110); rp.material.opacity=t>t0?0.8*(1-ph):0;}
+  drawTraffic(t);
   renderer.render(scene,cam);
   // blur for card scenes
-  const bl=ease(ramp(t,19.6,20.8));
+  const bl=ease(ramp(t,20.3,21.5));
   document.getElementById('gl').style.filter=bl>0.001?`blur(${(bl*16).toFixed(2)}px) brightness(${(1-bl*0.22).toFixed(3)})`:'none';
   document.getElementById('dim').style.opacity=(bl*0.18).toFixed(3);
   // HTML labels
@@ -176,13 +202,13 @@ function render(t){
   const [px,py]=proj(pin.position.x,80,pin.position.z); const big=document.getElementById('big'),be=env(t,0.3,4.35,0.8,0.5);
   big.style.opacity=be.toFixed(3); big.style.top=(py-290+(1-eOut(ramp(t,0.3,1.1)))*50).toFixed(1)+'px';
   big.style.transform=`scale(${(0.94+0.06*eOut(ramp(t,0.3,1.1))).toFixed(4)})`;
-  card('c2',t,4.45,8.35);
-  card('c4',t,19.7,26.6,[22.55,23.3,24.2,25.1,25.8]);
-  card('c5',t,26.7,34.65,[30.35,31.65,33.55]);
-  card('c6',t,34.75,38.4,[34.9,35.15,35.4,35.65,37.15]);
-  card('c7',t,38.45,46,null);
-  document.getElementById('bar').style.transform=`scaleX(${eOut(ramp(t,39.1,40.2)).toFixed(4)})`;
+  card('c2',t,4.45,9.4);
+  card('c4',t,20.4,27.3,[23.25,24.0,24.9,25.8,26.5]);
+  card('c5',t,27.4,35.35,[31.05,32.35,34.25]);
+  card('c6',t,35.45,39.1,[35.6,35.85,36.1,36.35,37.85]);
+  card('c7',t,39.15,46,null);
+  document.getElementById('bar').style.transform=`scaleX(${eOut(ramp(t,39.8,40.9)).toFixed(4)})`;
   drawSub(t);
-  document.getElementById('fade').style.opacity=ease(ramp(t,41.05,41.8)).toFixed(3);
+  document.getElementById('fade').style.opacity=ease(ramp(t,41.75,42.5)).toFixed(3);
 }
 window.render=render; window.DUR=DUR; render(0); window.READY=true;
