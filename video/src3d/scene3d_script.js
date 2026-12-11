@@ -19,7 +19,7 @@ function mono(ts,vs,t){const n=ts.length;if(t<=ts[0])return vs[0];if(t>=ts[n-1])
   return (2*u**3-3*u**2+1)*vs[i]+(u**3-2*u**2+u)*h*m[i]+(-2*u**3+3*u**2)*vs[i+1]+(u**3-u**2)*h*m[i+1];}
 // camera keys: t, targetX, targetY(orig), dist, pitch(deg below horizon), azimuth(deg, 0 = looking north)
 const CAM=[[0,600,1480,1250,64,-14],[4.3,605,1495,1120,60,-22],[8.6,650,1560,950,52,-40],
- [13.3,790,1735,560,30,-66],[16.9,785,1742,585,31,-70],[20.3,760,1720,650,35,-76],[30.7,660,1600,820,48,-96],[42.5,640,1575,860,50,-110]];
+ [12.4,800,1745,560,30,-64],[15.6,815,1752,430,24,-58],[17.6,800,1745,520,29,-68],[20.3,760,1720,650,35,-76],[30.7,660,1600,820,48,-96],[42.5,640,1575,860,50,-110]];
 const camAt=t=>{const ts=CAM.map(k=>k[0]);return [1,2,3,4,5].map(j=>mono(ts,CAM.map(k=>k[j]),t));};
 
 // ---- three setup
@@ -52,9 +52,18 @@ const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughnes
 const box=(w,h,d,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.castShadow=true;m.receiveShadow=true;return m;};
 const S=2.0; // stylised scale for legibility
 
+function car(col,truck=false){const g=new THREE.Group(); const s=new THREE.Group(); s.scale.setScalar(4.4); g.add(s);
+  const paint=M(col,{roughness:.35,metalness:.35}), dark=M(0x1b1f24,{roughness:.3,metalness:.4}), tyre=M(0x111111,{roughness:.9});
+  if(!truck){const b=box(1.9,0.75,4.4,paint); b.position.y=0.7; s.add(b); const c=box(1.65,0.62,2.3,dark); c.position.set(0,1.38,-0.25); s.add(c);
+    const rf=box(1.5,0.08,2.0,paint); rf.position.set(0,1.72,-0.25); s.add(rf);}
+  else{const cab=box(2.3,2.2,2.2,paint); cab.position.set(0,1.45,3.4); s.add(cab); const ws=box(2.0,0.8,0.1,dark); ws.position.set(0,1.9,4.52); s.add(ws);
+    const tr=box(2.5,2.8,8.8,M(0xf2f2f0,{roughness:.6})); tr.position.set(0,1.8,-2.4); s.add(tr);}
+  const L=truck?4.2:1.4; for(const sx of [-1,1])for(const sz of [-L,L]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.3,12),tyre); w.rotation.z=Math.PI/2; w.position.set(sx*(truck?1.1:0.92),0.36,sz); s.add(w);}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); scene.add(g); return g;}
+
 // ---- Helios gas station
 const hel=new THREE.Group(); {
-  const [x,z]=P(801.2,1721.9); hel.position.set(x,0,z); hel.rotation.y=0.5586;
+  const [x,z]=P(817.1,1747.4); hel.position.set(x,0,z); hel.rotation.y=0.5586;
   const s=new THREE.Group(); s.scale.setScalar(S); hel.add(s);
   // canopy
   const cw=40,cd=22,ch=7;
@@ -67,19 +76,23 @@ const hel=new THREE.Group(); {
   // logo on front fascia (south side = +z)
   const lg=new THREE.Mesh(new THREE.PlaneGeometry(16,2.2),new THREE.MeshBasicMaterial({map:textTex('helios',{bg:'#1f5fd6',font:'italic 800 170px Inter'})}));
   lg.position.set(0,ch+1.5,cd/2+0.6); s.add(lg); const lg2=lg.clone(); lg2.position.set(0,ch+1.5,-cd/2-0.6); lg2.rotation.y=Math.PI; s.add(lg2);
+  {const ap=new THREE.Mesh(new THREE.PlaneGeometry(70,67),M(0x8e8f8c,{roughness:.95})); ap.rotation.x=-Math.PI/2; ap.position.set(0,0.12,0.5); ap.receiveShadow=true; s.add(ap);
+   for(const ex of [-28,28]){const e=new THREE.Mesh(new THREE.PlaneGeometry(0.5,12),new THREE.MeshBasicMaterial({color:0xf2f2f2})); e.rotation.x=-Math.PI/2; e.position.set(ex,0.16,-27); s.add(e);}
+   const kb=box(70,0.5,0.6,M(0xd8d8d0)); kb.position.set(0,0.25,34); s.add(kb);}
   // pump islands + columns
   for(const px of [-10,10]){const col=box(2.2,ch,2.2,M(0x1f5fd6)); col.position.set(px,ch/2,0); s.add(col);
     const isl=box(6,0.6,2.6,M(0xcfcfcf)); isl.position.set(px,0.3,0); s.add(isl);
     const pump=box(1.4,2.4,1,M(0xf4f4f4)); pump.position.set(px+2.2,1.5,0); s.add(pump);}
   // shop building (west, set back)
-  const shop=box(30,5.5,12,M(0xa9adb3)); shop.position.set(42,2.75,1); s.add(shop);
-  const glass=new THREE.Mesh(new THREE.PlaneGeometry(14,3),M(0x2b3d52,{roughness:.15,metalness:.6})); glass.position.set(40,2.4,7.02); s.add(glass);
-  const strip=box(30.2,0.9,0.4,M(0x1f5fd6)); strip.position.set(42,5.0,7.1); s.add(strip);
+  const shop=box(30,5.5,12,M(0xa9adb3)); shop.position.set(0,2.75,24); s.add(shop);
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(14,3),M(0x2b3d52,{roughness:.15,metalness:.6})); glass.position.set(-3,2.4,17.97); glass.rotation.y=Math.PI; s.add(glass);
+  const strip=box(30.2,0.9,0.4,M(0x1f5fd6)); strip.position.set(0,5.0,17.9); s.add(strip);
   const pole=box(1,16,1,M(0x9aa0a6)); pole.position.set(-25,8,-13); s.add(pole);
   const sign=box(5,6,0.8,M(0x1f5fd6)); sign.position.set(-25,17,-13); sign.rotation.y=-0.6; s.add(sign);
   const st=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.4),new THREE.MeshBasicMaterial({map:textTex('helios',{bg:'#1f5fd6',font:'italic 800 170px Inter'})})); st.position.set(-25,18.6,-13); st.rotation.y=-0.6; st.translateZ(0.45); s.add(st);
 }
 scene.add(hel);
+const parked=[[0xf4f4f4,-20,9],[0xb3261e,20,-9]].map(([c,x,z])=>{const m=car(c);scene.remove(m);m.position.set(x,0,z);m.rotation.y=Math.PI/2;hel.add(m);return m;});
 // ---- Fatima cafe
 const fat=new THREE.Group(); {
   const [x,z]=P(970,1842); fat.position.set(x,0,z); fat.rotation.y=1.15;
@@ -124,14 +137,6 @@ const rpH=ripple(), rpF=ripple();
 const ROADS=await (await fetch('roads.json')).json();
 const curves={}; for(const k in ROADS){curves[k]=new THREE.CatmullRomCurve3(ROADS[k].map(([x,y])=>{const [X,Z]=P(x,y);return new THREE.Vector3(X,0,Z);}),false,'centripetal');}
 const lens={}; for(const k in curves) lens[k]=curves[k].getLength();
-function car(col,truck=false){const g=new THREE.Group(); const s=new THREE.Group(); s.scale.setScalar(3.2); g.add(s);
-  const paint=M(col,{roughness:.35,metalness:.35}), dark=M(0x1b1f24,{roughness:.3,metalness:.4}), tyre=M(0x111111,{roughness:.9});
-  if(!truck){const b=box(1.9,0.75,4.4,paint); b.position.y=0.7; s.add(b); const c=box(1.65,0.62,2.3,dark); c.position.set(0,1.38,-0.25); s.add(c);
-    const rf=box(1.5,0.08,2.0,paint); rf.position.set(0,1.72,-0.25); s.add(rf);}
-  else{const cab=box(2.3,2.2,2.2,paint); cab.position.set(0,1.45,3.4); s.add(cab); const ws=box(2.0,0.8,0.1,dark); ws.position.set(0,1.9,4.52); s.add(ws);
-    const tr=box(2.5,2.8,8.8,M(0xf2f2f0,{roughness:.6})); tr.position.set(0,1.8,-2.4); s.add(tr);}
-  const L=truck?4.2:1.4; for(const sx of [-1,1])for(const sz of [-L,L]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.3,12),tyre); w.rotation.z=Math.PI/2; w.position.set(sx*(truck?1.1:0.92),0.36,sz); s.add(w);}
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); scene.add(g); return g;}
 const TRAFFIC=[ // road, dir(+1 along points / -1), speed u/s, phase, color, truck
  ['r1',1,20,0.05,0xf4f4f4],['r1',-1,18,0.35,0xc8102e],['r1',1,17,0.62,0x9aa3ad,true],['r1',-1,22,0.85,0x1d3557],
  ['r2',1,24,0.10,0x2b2b2b],['r2',-1,21,0.30,0xffffff,true],['r2',1,19,0.55,0x5c7c9a],['r2',-1,25,0.78,0xe0e0e0],
@@ -142,7 +147,7 @@ const TRAFFIC=[ // road, dir(+1 along points / -1), speed u/s, phase, color, tru
 const _p=new THREE.Vector3(),_t=new THREE.Vector3();
 function drawTraffic(t){for(const c of TRAFFIC){const L=lens[c.r];let u=((c.ph+c.d*c.v*t/L)%1+1)%1;
   curves[c.r].getPointAt(u,_p); curves[c.r].getTangentAt(u,_t); if(c.d<0)_t.negate();
-  const off=6.5; c.mesh.position.set(_p.x-_t.z*off,0,_p.z+_t.x*off); c.mesh.lookAt(c.mesh.position.x+_t.x,0,c.mesh.position.z+_t.z);
+  const off=8.6; c.mesh.position.set(_p.x-_t.z*off,0,_p.z+_t.x*off); c.mesh.lookAt(c.mesh.position.x+_t.x,0,c.mesh.position.z+_t.z);
   const edge=Math.min(u,1-u)*L; c.mesh.scale.setScalar(clamp(edge/25,0.001,1));}}
 
 // ---- overlay helpers
@@ -197,7 +202,7 @@ function render(t){
   // HTML labels
   const lab=(id,g,t0,yOff)=>{const [sx,sy]=proj(g.position.x,yOff,g.position.z);const e=eOut(ramp(t,t0+0.4,t0+1.0))*(1-bl);
     const el=document.getElementById(id);el.style.opacity=e.toFixed(3);el.style.transform=`translate(${Math.min(Math.max(sx,170),910).toFixed(1)}px,${(sy-(1-e)*24).toFixed(1)}px)`;};
-  lab('mHel',hel,HEL_T,62); lab('mFat',fat,FAT_T,58);
+  lab('mHel',hel,HEL_T,62); lab('mFat',fat,FAT_T,26);
   // big 1,11 GA above pin head
   const [px,py]=proj(pin.position.x,80,pin.position.z); const big=document.getElementById('big'),be=env(t,0.3,4.35,0.8,0.5);
   big.style.opacity=be.toFixed(3); big.style.top=(py-290+(1-eOut(ramp(t,0.3,1.1)))*50).toFixed(1)+'px';
