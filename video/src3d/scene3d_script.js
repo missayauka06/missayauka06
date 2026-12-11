@@ -19,7 +19,8 @@ function mono(ts,vs,t){const n=ts.length;if(t<=ts[0])return vs[0];if(t>=ts[n-1])
   return (2*u**3-3*u**2+1)*vs[i]+(u**3-2*u**2+u)*h*m[i]+(-2*u**3+3*u**2)*vs[i+1]+(u**3-u**2)*h*m[i+1];}
 // camera keys: t, targetX, targetY(orig), dist, pitch(deg below horizon), azimuth(deg, 0 = looking north)
 const CAM=[[0,600,1480,1250,64,-14],[4.3,605,1495,1120,60,-22],[8.6,650,1560,950,52,-40],
- [12.4,800,1745,560,30,-64],[15.6,815,1752,430,24,-58],[17.6,800,1745,520,29,-68],[20.3,760,1720,650,35,-76],[30.7,660,1600,820,48,-96],[42.5,640,1575,860,50,-110]];
+ [12.4,800,1745,560,30,-64],[15.6,815,1752,430,24,-58],[17.6,800,1745,520,29,-68],[20.6,650,1570,560,36,-54],[22.8,585,1500,500,38,-47],[27.3,585,1500,475,36,-55],
+ [31.5,640,1565,760,44,-80],[42.5,640,1575,860,50,-110]];
 const camAt=t=>{const ts=CAM.map(k=>k[0]);return [1,2,3,4,5].map(j=>mono(ts,CAM.map(k=>k[j]),t));};
 
 // ---- three setup
@@ -114,6 +115,52 @@ const fat=new THREE.Group(); {
   const dg=box(2.6,3.4,0.32,gm); dg.position.set(9,2.1,d/2+0.12); s.add(dg);
 }
 scene.add(fat);
+// ---- example development on the plot (scene 4)
+function gable(w,d,h,mat){const sh=new THREE.Shape();sh.moveTo(-d/2,0);sh.lineTo(d/2,0);sh.lineTo(0,h);sh.lineTo(-d/2,0);
+  const g=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:false});g.translate(0,0,-w/2);const m=new THREE.Mesh(g,mat);m.rotation.y=Math.PI/2;m.castShadow=true;return m;}
+function winTex(cols,rows,wall,glass){const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');
+  g.fillStyle=wall;g.fillRect(0,0,256,256);g.fillStyle=glass;const cw=256/cols,rh=256/rows;
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)g.fillRect(i*cw+cw*.22,j*rh+rh*.25,cw*.56,rh*.5);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+const signP=(txt,w,h,bg,fg='#fff')=>new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:textTex(txt,{bg,fg,font:'800 120px Inter'})}));
+function mkCafe(){const s=new THREE.Group();
+  const b=box(24,5,14,M(0xf3e3c3,{roughness:.9}));b.position.y=2.5;s.add(b);
+  const r=box(26,0.8,16,M(0x5a4636));r.position.y=5.4;s.add(r);
+  const aw=box(22,0.4,3.4,M(0xF5A623,{roughness:.5}));aw.position.set(0,3.9,8.6);aw.rotation.x=0.25;s.add(aw);
+  const gl=new THREE.Mesh(new THREE.PlaneGeometry(18,2.6),M(0x2b3d52,{roughness:.15,metalness:.5}));gl.position.set(0,2.2,7.02);s.add(gl);
+  const sg=signP('КАФЕ',10,2.6,'#F5A623');sg.position.set(0,6.9,7.4);s.add(sg);
+  for(const x of [-8,0,8]){const t=box(1.6,1,1.6,M(0xffffff));t.position.set(x,0.5,12.5);s.add(t);} return s;}
+function mkWash(){const s=new THREE.Group();
+  const b=box(30,6,14,M(0xe6e9ec));b.position.y=3;s.add(b);
+  for(const x of [-10,0,10]){const d=box(7.4,4.6,0.3,M(0x26303a));d.position.set(x,2.3,7.02);s.add(d);}
+  const st=box(30.4,1.1,14.4,M(0x1f6fd6));st.position.y=6.1;s.add(st);
+  const sg=signP('АВТОМОЙКА',17,2.6,'#1f6fd6');sg.position.set(0,7.9,7.3);s.add(sg); return s;}
+function mkHotel(){const s=new THREE.Group();const tx=winTex(6,5,'#d9d4cc','#33465a');
+  const b=new THREE.Mesh(new THREE.BoxGeometry(22,16,14),new THREE.MeshStandardMaterial({map:tx,roughness:.8}));b.position.y=8;b.castShadow=b.receiveShadow=true;s.add(b);
+  const r=box(23,0.8,15,M(0x6b6f74));r.position.y=16.4;s.add(r);
+  const sg=signP('ГОСТИНИЦА',16,2.8,'#7a3fb0');sg.position.set(0,18.4,4);s.add(sg); return s;}
+function mkSauna(){const s=new THREE.Group();
+  const b=box(14,4.5,10,M(0x9c6b3f,{roughness:.95}));b.position.y=2.25;s.add(b);
+  const rf=gable(15,11.5,4.2,M(0x4a3426,{roughness:.7}));rf.position.y=4.5;s.add(rf);
+  const ch=box(1.4,4,1.4,M(0x777777));ch.position.set(4,7.2,-1.5);s.add(ch);
+  const sg=signP('САУНА',7.5,2,'#4a3426');sg.position.set(0,3.3,5.05);s.add(sg); return s;}
+function mkHouse(){const s=new THREE.Group();
+  const b=box(16,6,12,M(0xf1efe9));b.position.y=3;s.add(b);
+  const rf=gable(17,13.5,5.5,M(0xa63d2a,{roughness:.6}));rf.position.y=6;s.add(rf);
+  for(const x of [-5,5]){const w=box(3,2.4,0.3,M(0x33465a,{roughness:.2,metalness:.3}));w.position.set(x,3.4,6.05);s.add(w);}
+  const dr=box(2.2,3.8,0.3,M(0x6b4a2e));dr.position.set(0,1.9,6.05);s.add(dr); return s;}
+// layout: around the pin, arranged across the scene-4 view direction (az ~ -50)
+const DEV=(()=>{const az=-50*Math.PI/180,d=[Math.sin(az),-Math.cos(az)],r=[-d[1],d[0]];
+  const items=[['cafe','☕','Кафе','#F08A24',mkCafe,-64,-40,23.25],['wash','🚗','Автомойка','#1f6fd6',mkWash,66,-40,24.0],
+   ['hotel','🏨','Гостиница','#7a3fb0',mkHotel,-48,52,24.9],['sauna','🧖','Сауна','#8a5a33',mkSauna,0,-52,25.8],['house','🏡','Жилой дом','#a63d2a',mkHouse,50,52,26.5]];
+  return items.map(([id,ic,name,col,fn,a,b,t0])=>{const g=new THREE.Group();const inner=fn();inner.scale.setScalar(2.5);g.add(inner);
+    g.position.set(PIN[0]-OX+a*r[0]+b*d[0],0,PIN[1]-OZ+a*r[1]+b*d[1]);g.rotation.y=Math.atan2(-d[0],-d[1]);
+    g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);
+    const el=document.createElement('div');el.className='mk';el.innerHTML=`<div class="lab"><i style="background:${col}">${ic}</i>${name}</div>`;
+    document.getElementById('stage').insertBefore(el,document.getElementById('dim'));
+    const rp=new THREE.Mesh(new THREE.RingGeometry(.9,1,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));rp.rotation.x=-Math.PI/2;rp.position.set(g.position.x,1,g.position.z);scene.add(rp);
+    return {g,el,t0,rp,h:{cafe:8,wash:9,hotel:20,sauna:10,house:12}[id]};});})();
+
 // ---- plot pin (3D)
 const pin=new THREE.Group(); { const [x,z]=P(...PIN); pin.position.set(x,0,z); }
 const green=0x34D27B;
@@ -185,30 +232,36 @@ function render(t){
   cam.lookAt(X,0,Z); cam.updateMatrixWorld();
   sun.target.position.set(X,0,Z); sun.position.set(X-500,650,Z+450);
   // pin
-  const pe=eBack(ramp(t,0.25,1.15)); head.scale.setScalar(Math.max(0.001,pe)); head.position.y=6*Math.sin(t*2.2)+4;
-  beam.scale.set(1,Math.max(0.001,eOut(ramp(t,0.2,1.4))*260),1); beam.position.y=beam.scale.y/2;
-  const zoneR=60; disc.scale.setScalar(zoneR*eOut(ramp(t,0.6,1.6)));
-  rings.forEach((r,i)=>{const ph=((t*0.62+i/3)%1); r.scale.setScalar(zoneR*(0.25+ph*1.35)); r.material.opacity=0.85*(1-ph)*eOut(ramp(t,0.6,1.4));});
+  const pe=eBack(ramp(t,0.25,1.15))*(1-ease(ramp(t,21.0,22.2))); head.scale.setScalar(Math.max(0.001,pe)); head.position.y=6*Math.sin(t*2.2)+4;
+  beam.scale.set(1,Math.max(0.001,eOut(ramp(t,0.2,1.4))*260*(1-ease(ramp(t,21.0,22.2)))),1); beam.position.y=beam.scale.y/2;
+  const zoneR=60+55*ease(ramp(t,21.0,22.6)), ringK=1-0.75*ease(ramp(t,21.0,22.6)); disc.scale.setScalar(zoneR*eOut(ramp(t,0.6,1.6)));
+  rings.forEach((r,i)=>{const ph=((t*0.62+i/3)%1); r.scale.setScalar(zoneR*(0.25+ph*1.35)); r.material.opacity=0.85*ringK*(1-ph)*eOut(ramp(t,0.6,1.4));});
   // buildings rise
   for(const [g,t0,rp] of [[hel,HEL_T,rpH],[fat,FAT_T,rpF]]){const e=eBack(ramp(t,t0,t0+0.9));
     g.scale.set(1,Math.max(0.001,e),1); g.visible=t>t0;
     const ph=ramp(t,t0,t0+1.4); rp.position.set(g.position.x,1,g.position.z); rp.scale.setScalar(20+ph*110); rp.material.opacity=t>t0?0.8*(1-ph):0;}
+  for(const D of DEV){const e=eBack(ramp(t,D.t0,D.t0+0.8)); D.g.visible=t>D.t0; D.g.scale.set(1,Math.max(0.001,e),1);
+    const ph=ramp(t,D.t0,D.t0+1.3); D.rp.scale.setScalar(15+ph*70); D.rp.material.opacity=t>D.t0?0.8*(1-ph):0;}
   drawTraffic(t);
   renderer.render(scene,cam);
   // blur for card scenes
-  const bl=ease(ramp(t,20.3,21.5));
+  const bl=ease(ramp(t,27.3,28.5));
   document.getElementById('gl').style.filter=bl>0.001?`blur(${(bl*16).toFixed(2)}px) brightness(${(1-bl*0.22).toFixed(3)})`:'none';
   document.getElementById('dim').style.opacity=(bl*0.18).toFixed(3);
   // HTML labels
   const lab=(id,g,t0,yOff)=>{const [sx,sy]=proj(g.position.x,yOff,g.position.z);const e=eOut(ramp(t,t0+0.4,t0+1.0))*(1-bl);
     const el=document.getElementById(id);el.style.opacity=e.toFixed(3);el.style.transform=`translate(${Math.min(Math.max(sx,170),910).toFixed(1)}px,${(sy-(1-e)*24).toFixed(1)}px)`;};
+  const sc3=1-ease(ramp(t,18.6,19.3));
   lab('mHel',hel,HEL_T,62); lab('mFat',fat,FAT_T,26);
+  for(const id of ['mHel','mFat']){const el=document.getElementById(id); el.style.opacity=(+el.style.opacity*sc3).toFixed(3);}
+  for(const D of DEV){const [sx,sy]=proj(D.g.position.x,D.h*2.5+5,D.g.position.z);const e=eOut(ramp(t,D.t0+0.3,D.t0+0.8))*(1-bl);
+    D.el.style.opacity=e.toFixed(3);D.el.style.transform=`translate(${Math.min(Math.max(sx,170),910).toFixed(1)}px,${(sy-(1-e)*24).toFixed(1)}px)`;}
   // big 1,11 GA above pin head
   const [px,py]=proj(pin.position.x,80,pin.position.z); const big=document.getElementById('big'),be=env(t,0.3,4.35,0.8,0.5);
   big.style.opacity=be.toFixed(3); big.style.top=(py-290+(1-eOut(ramp(t,0.3,1.1)))*50).toFixed(1)+'px';
   big.style.transform=`scale(${(0.94+0.06*eOut(ramp(t,0.3,1.1))).toFixed(4)})`;
   card('c2',t,4.45,9.4);
-  card('c4',t,20.4,27.3,[23.25,24.0,24.9,25.8,26.5]);
+  card('c4',t,20.6,27.3,null);
   card('c5',t,27.4,35.35,[31.05,32.35,34.25]);
   card('c6',t,35.45,39.1,[35.6,35.85,36.1,36.35,37.85]);
   card('c7',t,39.15,46,null);
