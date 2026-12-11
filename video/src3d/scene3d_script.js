@@ -19,7 +19,7 @@ function mono(ts,vs,t){const n=ts.length;if(t<=ts[0])return vs[0];if(t>=ts[n-1])
   return (2*u**3-3*u**2+1)*vs[i]+(u**3-2*u**2+u)*h*m[i]+(-2*u**3+3*u**2)*vs[i+1]+(u**3-u**2)*h*m[i+1];}
 // camera keys: t, targetX, targetY(orig), dist, pitch(deg below horizon), azimuth(deg, 0 = looking north)
 const CAM=[[0,600,1480,1250,64,-14],[4.3,605,1495,1120,60,-22],[8.6,650,1560,950,52,-40],
- [12.4,800,1745,560,30,-64],[15.6,815,1752,430,24,-58],[17.6,800,1745,520,29,-68],[20.6,650,1570,560,36,-54],[22.8,585,1500,500,38,-47],[27.3,585,1500,475,36,-55],
+ [12.4,800,1745,560,30,-64],[15.6,815,1752,430,24,-58],[17.6,800,1745,520,29,-68],[20.6,650,1570,560,36,-54],[22.6,600,1515,330,30,-45],[27.3,600,1515,300,27,-75],
  [31.5,640,1565,760,44,-80],[42.5,640,1575,860,50,-110]];
 const camAt=t=>{const ts=CAM.map(k=>k[0]);return [1,2,3,4,5].map(j=>mono(ts,CAM.map(k=>k[j]),t));};
 
@@ -151,15 +151,15 @@ function mkHouse(){const s=new THREE.Group();
   const dr=box(2.2,3.8,0.3,M(0x6b4a2e));dr.position.set(0,1.9,6.05);s.add(dr); return s;}
 // layout: around the pin, arranged across the scene-4 view direction (az ~ -50)
 const DEV=(()=>{const az=-50*Math.PI/180,d=[Math.sin(az),-Math.cos(az)],r=[-d[1],d[0]];
-  const items=[['cafe','☕','Кафе','#F08A24',mkCafe,-64,-40,23.25],['wash','🚗','Автомойка','#1f6fd6',mkWash,66,-40,24.0],
-   ['hotel','🏨','Гостиница','#7a3fb0',mkHotel,-48,52,24.9],['sauna','🧖','Сауна','#8a5a33',mkSauna,0,-52,25.8],['house','🏡','Жилой дом','#a63d2a',mkHouse,50,52,26.5]];
-  return items.map(([id,ic,name,col,fn,a,b,t0])=>{const g=new THREE.Group();const inner=fn();inner.scale.setScalar(2.5);g.add(inner);
+  const items=[['cafe','☕','Кафе','#F08A24',mkCafe,0,0,22.5,23.95],['wash','🚗','Автомойка','#1f6fd6',mkWash,0,0,23.95,24.85],
+   ['hotel','🏨','Гостиница','#7a3fb0',mkHotel,0,0,24.85,25.75],['sauna','🧖','Сауна','#8a5a33',mkSauna,0,0,25.75,26.45],['house','🏡','Жилой дом','#a63d2a',mkHouse,0,0,26.45,29]];
+  return items.map(([id,ic,name,col,fn,a,b,t0,t1])=>{const g=new THREE.Group();const inner=fn();inner.scale.setScalar(3.3);g.add(inner);
     g.position.set(PIN[0]-OX+a*r[0]+b*d[0],0,PIN[1]-OZ+a*r[1]+b*d[1]);g.rotation.y=Math.atan2(-d[0],-d[1]);
-    g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);
+    g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});g.userData.r0=g.rotation.y;scene.add(g);
     const el=document.createElement('div');el.className='mk';el.innerHTML=`<div class="lab"><i style="background:${col}">${ic}</i>${name}</div>`;
     document.getElementById('stage').insertBefore(el,document.getElementById('dim'));
     const rp=new THREE.Mesh(new THREE.RingGeometry(.9,1,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));rp.rotation.x=-Math.PI/2;rp.position.set(g.position.x,1,g.position.z);scene.add(rp);
-    return {g,el,t0,rp,h:{cafe:8,wash:9,hotel:20,sauna:10,house:12}[id]};});})();
+    return {r0:g.rotation.y-0.3,g,el,t0,t1,rp,h:{cafe:8,wash:9,hotel:20,sauna:10,house:12}[id]};});})();
 
 // ---- plot pin (3D)
 const pin=new THREE.Group(); { const [x,z]=P(...PIN); pin.position.set(x,0,z); }
@@ -240,7 +240,8 @@ function render(t){
   for(const [g,t0,rp] of [[hel,HEL_T,rpH],[fat,FAT_T,rpF]]){const e=eBack(ramp(t,t0,t0+0.9));
     g.scale.set(1,Math.max(0.001,e),1); g.visible=t>t0;
     const ph=ramp(t,t0,t0+1.4); rp.position.set(g.position.x,1,g.position.z); rp.scale.setScalar(20+ph*110); rp.material.opacity=t>t0?0.8*(1-ph):0;}
-  for(const D of DEV){const e=eBack(ramp(t,D.t0,D.t0+0.8)); D.g.visible=t>D.t0; D.g.scale.set(1,Math.max(0.001,e),1);
+  for(const D of DEV){const e=eBack(ramp(t,D.t0,D.t0+0.6))*(1-ease(ramp(t,D.t1-0.28,D.t1))); D.g.visible=t>D.t0&&t<D.t1; D.g.scale.set(1,Math.max(0.001,e),1);
+    D.g.rotation.y=D.r0+(t-D.t0)*0.35;
     const ph=ramp(t,D.t0,D.t0+1.3); D.rp.scale.setScalar(15+ph*70); D.rp.material.opacity=t>D.t0?0.8*(1-ph):0;}
   drawTraffic(t);
   renderer.render(scene,cam);
@@ -254,7 +255,7 @@ function render(t){
   const sc3=1-ease(ramp(t,18.6,19.3));
   lab('mHel',hel,HEL_T,62); lab('mFat',fat,FAT_T,26);
   for(const id of ['mHel','mFat']){const el=document.getElementById(id); el.style.opacity=(+el.style.opacity*sc3).toFixed(3);}
-  for(const D of DEV){const [sx,sy]=proj(D.g.position.x,D.h*2.5+5,D.g.position.z);const e=eOut(ramp(t,D.t0+0.3,D.t0+0.8))*(1-bl);
+  for(const D of DEV){const [sx,sy]=proj(D.g.position.x,D.h*3.3+6,D.g.position.z);const e=eOut(ramp(t,D.t0+0.2,D.t0+0.55))*(1-ease(ramp(t,D.t1-0.3,D.t1-0.05)))*(1-bl);
     D.el.style.opacity=e.toFixed(3);D.el.style.transform=`translate(${Math.min(Math.max(sx,170),910).toFixed(1)}px,${(sy-(1-e)*24).toFixed(1)}px)`;}
   // big 1,11 GA above pin head
   const [px,py]=proj(pin.position.x,80,pin.position.z); const big=document.getElementById('big'),be=env(t,0.3,4.35,0.8,0.5);
