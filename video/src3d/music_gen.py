@@ -1,5 +1,5 @@
 import numpy as np, wave
-SR=44100; DUR=42.5; N=int(SR*DUR); t=np.arange(N+SR*3)/SR
+SR=44100; DUR=43.6; N=int(SR*DUR); t=np.arange(N+SR*3)/SR
 BPM=100; beat=60/BPM; bar=4*beat
 def hz(m): return 440*2**((m-69)/12)
 def lp(x,fc):  # one-pole lowpass, twice
