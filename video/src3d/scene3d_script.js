@@ -1,0 +1,188 @@
+import * as THREE from './three.module.js';
+const W0=1080,H0=1920, DUR=41.8;
+// ---- world: orig screenshot px (~1 m). three: X = x-603, Z = y-1325
+const OX=603, OZ=1325, TW=1206, TH=1690, TY0=480;
+const P=(x,y)=>[x-OX,y-OZ];
+const PIN=[600,1515], HEL=[694,1724], FAT=[982,1826];
+// ---- helpers
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const eOut=x=>1-Math.pow(1-clamp(x),3);
+const eBack=x=>{x=clamp(x);const c1=1.5,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const ramp=(t,a,b)=>clamp((t-a)/(b-a));
+const env=(t,a,b,fi=.6,fo=.45)=>eOut(ramp(t,a,a+fi))*(1-ease(ramp(t,b-fo,b)));
+function mono(ts,vs,t){const n=ts.length;if(t<=ts[0])return vs[0];if(t>=ts[n-1])return vs[n-1];
+  const d=[],m=[];for(let i=0;i<n-1;i++)d.push((vs[i+1]-vs[i])/(ts[i+1]-ts[i]));
+  m[0]=0;m[n-1]=0;for(let i=1;i<n-1;i++)m[i]=(d[i-1]*d[i]<=0)?0:(d[i-1]+d[i])/2;
+  for(let i=0;i<n-1;i++){if(d[i]===0){m[i]=m[i+1]=0;continue;}const a=m[i]/d[i],b=m[i+1]/d[i],s=a*a+b*b;if(s>9){const k=3/Math.sqrt(s);m[i]=k*a*d[i];m[i+1]=k*b*d[i];}}
+  let i=0;while(t>ts[i+1])i++;const h=ts[i+1]-ts[i],u=(t-ts[i])/h;
+  return (2*u**3-3*u**2+1)*vs[i]+(u**3-2*u**2+u)*h*m[i]+(-2*u**3+3*u**2)*vs[i+1]+(u**3-u**2)*h*m[i+1];}
+// camera keys: t, targetX, targetY(orig), dist, pitch(deg below horizon), azimuth(deg, 0 = looking north)
+const CAM=[[0,600,1480,1250,64,-14],[4.3,605,1495,1120,60,-22],[8.3,650,1560,950,52,-40],
+ [12.6,790,1735,560,30,-66],[16.2,785,1742,585,31,-70],[19.6,760,1720,650,35,-76],[30,660,1600,820,48,-96],[41.8,640,1575,860,50,-110]];
+const camAt=t=>{const ts=CAM.map(k=>k[0]);return [1,2,3,4,5].map(j=>mono(ts,CAM.map(k=>k[j]),t));};
+
+// ---- three setup
+const canvas=document.getElementById('gl');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1); renderer.setSize(W0,H0,false);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();
+const SKY=new THREE.Color(0x2b3138); scene.background=SKY; scene.fog=new THREE.Fog(0x3a3f44,900,2300);
+const cam=new THREE.PerspectiveCamera(56,W0/H0,5,6000);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x5a4a32,1.25));
+const sun=new THREE.DirectionalLight(0xfff1d6,2.4); sun.position.set(-500,650,450); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-500,right:500,top:500,bottom:-500,near:10,far:2500});
+sun.shadow.bias=-0.0008; scene.add(sun); scene.add(sun.target);
+// ground
+const tex=await new THREE.TextureLoader().loadAsync('map3d.jpg'); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=16;
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(TW,TH),new THREE.MeshStandardMaterial({map:tex,roughness:1,metalness:0}));
+ground.rotation.x=-Math.PI/2; ground.position.set(TW/2-OX,0,TY0+TH/2-OZ); ground.receiveShadow=true; scene.add(ground);
+const outer=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000),new THREE.MeshStandardMaterial({color:0x26241e,roughness:1}));
+outer.rotation.x=-Math.PI/2; outer.position.y=-0.5; scene.add(outer);
+
+// ---- text texture helper
+function textTex(txt,{w=1024,h=256,bg=null,fg='#fff',font='800 150px Inter',stroke=null}={}){
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h);} g.font=font;g.textAlign='center';g.textBaseline='middle';
+  if(stroke){g.lineWidth=10;g.strokeStyle=stroke;g.strokeText(txt,w/2,h/2+6);} g.fillStyle=fg;g.fillText(txt,w/2,h/2+6);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.05},o));
+const box=(w,h,d,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.castShadow=true;m.receiveShadow=true;return m;};
+const S=2.0; // stylised scale for legibility
+
+// ---- Helios gas station
+const hel=new THREE.Group(); {
+  const [x,z]=P(HEL[0]+4,HEL[1]+20); hel.position.set(x,0,z); hel.rotation.y=1.05;
+  const s=new THREE.Group(); s.scale.setScalar(S); hel.add(s);
+  // canopy
+  const cw=40,cd=22,ch=7;
+  const fasciaMat=M(0xF2C200,{roughness:.5});
+  {const r=box(cw,1.6,cd,M(0xe9e9e9)); r.position.set(0,ch,0); s.add(r);}
+  for(const [w,d,x,z] of [[cw+0.6,0.5,0,cd/2],[cw+0.6,0.5,0,-cd/2],[0.5,cd+0.6,cw/2,0],[0.5,cd+0.6,-cw/2,0]]){
+    const f=box(w,1.6,d,fasciaMat); f.position.set(x,ch+1.5,z); s.add(f);
+    const b=box(w+0.1,0.6,d+0.1,M(0x1f5fd6)); b.position.set(x,ch+0.45,z); s.add(b);}
+  {const top=box(cw-0.2,0.3,cd-0.2,M(0xd9dcdf)); top.position.set(0,ch+1.0,0); s.add(top);}
+  // logo on front fascia (south side = +z)
+  const lg=new THREE.Mesh(new THREE.PlaneGeometry(16,2.2),new THREE.MeshBasicMaterial({map:textTex('helios',{bg:'#1f5fd6',font:'italic 800 170px Inter'})}));
+  lg.position.set(0,ch+1.4,cd/2+0.75); s.add(lg);
+  // pump islands + columns
+  for(const px of [-10,10]){const col=box(2.2,ch,2.2,M(0x1f5fd6)); col.position.set(px,ch/2,0); s.add(col);
+    const isl=box(6,0.6,2.6,M(0xcfcfcf)); isl.position.set(px,0.3,0); s.add(isl);
+    const pump=box(1.4,2.4,1,M(0xf4f4f4)); pump.position.set(px+2.2,1.5,0); s.add(pump);}
+  // shop building (west, set back)
+  const shop=box(30,5.5,12,M(0xa9adb3)); shop.position.set(-38,2.75,-4); s.add(shop);
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(14,3),M(0x2b3d52,{roughness:.15,metalness:.6})); glass.position.set(-33,2.4,2.02); s.add(glass);
+  const strip=box(30.2,0.9,0.4,M(0x1f5fd6)); strip.position.set(-38,5.0,2.1); s.add(strip);
+  const pole=box(1,16,1,M(0x9aa0a6)); pole.position.set(26,8,8); s.add(pole);
+  const sign=box(5,6,0.8,M(0x1f5fd6)); sign.position.set(26,17,8); s.add(sign);
+  const st=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.4),new THREE.MeshBasicMaterial({map:textTex('helios',{bg:'#1f5fd6',font:'italic 800 170px Inter'})})); st.position.set(26,18.6,8.45); s.add(st);
+}
+scene.add(hel);
+// ---- Fatima cafe
+const fat=new THREE.Group(); {
+  const [x,z]=P(FAT[0]-6,FAT[1]+8); fat.position.set(x,0,z); fat.rotation.y=1.15;
+  const s=new THREE.Group(); s.scale.setScalar(S); fat.add(s);
+  const w=30,d=16,h=5;
+  const walls=box(w,h,d,M(0xEADBA6,{roughness:.9})); walls.position.y=h/2; s.add(walls);
+  // pitched roof (prism) along x
+  const sh=new THREE.Shape(); sh.moveTo(-d/2-1,0); sh.lineTo(d/2+1,0); sh.lineTo(0,5.2); sh.lineTo(-d/2-1,0);
+  const rg=new THREE.ExtrudeGeometry(sh,{depth:w+2,bevelEnabled:false}); rg.translate(0,0,-(w+2)/2);
+  const roof=new THREE.Mesh(rg,M(0x5b3a2e,{roughness:.6})); roof.rotation.y=Math.PI/2; roof.position.y=h; roof.castShadow=true; s.add(roof);
+  // sign on south roof slope
+  const ang=Math.atan2(5.2,d/2+1);
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(18,4.2),new THREE.MeshBasicMaterial({map:textTex('Фатима',{font:'800 190px Inter',fg:'#e5262d',stroke:'#7a1015'}),transparent:true}));
+  sg.position.set(-2,h+2.6,(d/2+1)/2+0.35); sg.rotation.x=-ang; s.add(sg);
+  // windows + door (south face)
+  const wm=M(0x3d2a20); const gm=M(0x9fb3c4,{roughness:.2,metalness:.3});
+  for(const wx of [-9,-1]){const fr=box(5,3,0.3,wm); fr.position.set(wx,2.6,d/2+0.1); s.add(fr); const g=box(4.2,2.4,0.32,gm); g.position.set(wx,2.6,d/2+0.12); s.add(g);}
+  const door=box(3.4,4,0.3,wm); door.position.set(9,2,d/2+0.1); s.add(door);
+  const dg=box(2.6,3.4,0.32,gm); dg.position.set(9,2.1,d/2+0.12); s.add(dg);
+}
+scene.add(fat);
+// ---- plot pin (3D)
+const pin=new THREE.Group(); { const [x,z]=P(...PIN); pin.position.set(x,0,z); }
+const green=0x34D27B;
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,1,24,1,true),new THREE.MeshBasicMaterial({color:green,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));
+pin.add(beam);
+const head=new THREE.Group(); pin.add(head);
+const sph=new THREE.Mesh(new THREE.SphereGeometry(16,32,24),new THREE.MeshStandardMaterial({color:green,emissive:green,emissiveIntensity:.55,roughness:.35}));
+sph.position.y=26; sph.castShadow=true; head.add(sph);
+const cone=new THREE.Mesh(new THREE.ConeGeometry(11,24,32),sph.material); cone.rotation.x=Math.PI; cone.position.y=10; cone.castShadow=true; head.add(cone);
+const dot=new THREE.Mesh(new THREE.SphereGeometry(6.5,24,16),new THREE.MeshBasicMaterial({color:0xffffff})); dot.position.set(0,26,0); head.add(dot);
+const rings=[0,1,2].map(i=>{const r=new THREE.Mesh(new THREE.RingGeometry(.86,1,64),new THREE.MeshBasicMaterial({color:green,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+  r.rotation.x=-Math.PI/2; r.position.y=1.2; pin.add(r); return r;});
+const disc=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({color:green,transparent:true,opacity:.22,depthWrite:false}));
+disc.rotation.x=-Math.PI/2; disc.position.y=0.8; pin.add(disc);
+scene.add(pin);
+// ground ripples for buildings
+function ripple(){const r=new THREE.Mesh(new THREE.RingGeometry(.9,1,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.y=1;scene.add(r);return r;}
+const rpH=ripple(), rpF=ripple();
+
+// ---- overlay helpers
+const proj=(x,y,z)=>{const v=new THREE.Vector3(x,y,z).project(cam);return [(v.x+1)/2*W0,(1-v.y)/2*H0,v.z];};
+const SUBS=[
+ [0.0,4.25,"Продаётся земельный участок [*1,11* *гектара*]",[0.05,0.46,1.08,1.66,3.24]],
+ [4.45,8.25,"*Сарыозек,* трасса [*Алматы* *–* *Өскемен*]",[5.62,6.54,6.98,7.2,7.4]],
+ [10.3,16.3,"Рядом *АЗС* и *кафе* — каждый день [*поток* *машин*]",[10.36,10.68,11.56,12.5,12.8,13.54,13.96,14.7,15.06]],
+ [19.6,26.55,"Назначение: *кафе,* *автомойка,* *гостиница,* *сауна,* [*жилой* *дом*]",[20.02,22.64,23.38,24.28,25.2,25.9,26.05]],
+ [26.65,34.6,"Готовое место для *придорожного* *бизнеса*",[26.64,27.48,27.74,28.08,28.82]],
+ [34.75,38.4,"*Частная* *собственность,* *без* *обременений,* участок *делимый*",null],
+ [38.5,41.05,"*Звоните* — покажем участок лично",[38.52,39.1,39.38,39.86,40.38]]];
+const subEl=document.getElementById('sub');let subIdx=-1,subWords=[];
+function setSub(i){if(i===subIdx)return;subIdx=i;subEl.innerHTML='';subWords=[];if(i<0)return;let par=subEl;
+  SUBS[i][2].split(' ').forEach(w=>{if(w.startsWith('[')){const g=document.createElement('span');g.className='g';subEl.appendChild(g);par=g;w=w.slice(1);}
+    const close=w.endsWith(']');if(close)w=w.slice(0,-1);const k=w.startsWith('*');const s=document.createElement('span');
+    s.className='w'+(k?' k':'');s.textContent=w.replace(/\*/g,'');par.appendChild(s);subWords.push(s);
+    if(close)par=subEl;par.appendChild(document.createTextNode(close||par===subEl?' ':' '));});}
+function drawSub(t){const i=SUBS.findIndex(s=>t>=s[0]&&t<s[1]);setSub(i);if(i<0)return;
+  const [a,b,,wt]=SUBS[i],n=subWords.length,step=Math.min(0.26,(b-a)*0.5/n),out=1-ease(ramp(t,b-0.3,b));
+  subWords.forEach((w,j)=>{const ws=wt?wt[j]:a+0.1+j*step;const p=eOut(ramp(t,ws,ws+0.38));
+    w.style.opacity=(p*out).toFixed(3);w.style.transform=`translateY(${((1-p)*18-(1-out)*10).toFixed(2)}px)`;});}
+function card(id,t,a,b,rows){const el=document.getElementById(id),pin=eOut(ramp(t,a,a+0.7)),pout=ease(ramp(t,b-0.45,b));
+  el.style.opacity=(pin*(1-pout)).toFixed(3);
+  el.style.transform=`translateY(${((1-pin)*90-pout*40).toFixed(2)}px) scale(${(0.97+0.03*pin-0.02*pout).toFixed(4)})`;
+  if(rows)[...el.querySelectorAll('.row')].forEach((r,j)=>{const p=eOut(ramp(t,rows[j],rows[j]+0.5));
+    r.style.opacity=p.toFixed(3);r.style.transform=`translateY(${((1-p)*30).toFixed(2)}px)`;});}
+
+const HEL_T=10.6, FAT_T=12.45;
+function render(t){
+  // camera
+  const [tx,ty,dist,pitch,az]=window.CAMOVR||camAt(t); const [X,Z]=P(tx,ty);
+  const pr=pitch*Math.PI/180, ar=az*Math.PI/180;
+  cam.position.set(X-Math.sin(ar)*dist*Math.cos(pr), dist*Math.sin(pr), Z+Math.cos(ar)*dist*Math.cos(pr));
+  cam.lookAt(X,0,Z); cam.updateMatrixWorld();
+  sun.target.position.set(X,0,Z); sun.position.set(X-500,650,Z+450);
+  // pin
+  const pe=eBack(ramp(t,0.25,1.15)); head.scale.setScalar(Math.max(0.001,pe)); head.position.y=6*Math.sin(t*2.2)+4;
+  beam.scale.set(1,Math.max(0.001,eOut(ramp(t,0.2,1.4))*260),1); beam.position.y=beam.scale.y/2;
+  const zoneR=60; disc.scale.setScalar(zoneR*eOut(ramp(t,0.6,1.6)));
+  rings.forEach((r,i)=>{const ph=((t*0.62+i/3)%1); r.scale.setScalar(zoneR*(0.25+ph*1.35)); r.material.opacity=0.85*(1-ph)*eOut(ramp(t,0.6,1.4));});
+  // buildings rise
+  for(const [g,t0,rp] of [[hel,HEL_T,rpH],[fat,FAT_T,rpF]]){const e=eBack(ramp(t,t0,t0+0.9));
+    g.scale.set(1,Math.max(0.001,e),1); g.visible=t>t0;
+    const ph=ramp(t,t0,t0+1.4); rp.position.set(g.position.x,1,g.position.z); rp.scale.setScalar(20+ph*110); rp.material.opacity=t>t0?0.8*(1-ph):0;}
+  renderer.render(scene,cam);
+  // blur for card scenes
+  const bl=ease(ramp(t,19.6,20.8));
+  document.getElementById('gl').style.filter=bl>0.001?`blur(${(bl*16).toFixed(2)}px) brightness(${(1-bl*0.22).toFixed(3)})`:'none';
+  document.getElementById('dim').style.opacity=(bl*0.18).toFixed(3);
+  // HTML labels
+  const lab=(id,g,t0,yOff)=>{const [sx,sy]=proj(g.position.x,yOff,g.position.z);const e=eOut(ramp(t,t0+0.4,t0+1.0))*(1-bl);
+    const el=document.getElementById(id);el.style.opacity=e.toFixed(3);el.style.transform=`translate(${Math.min(Math.max(sx,170),910).toFixed(1)}px,${(sy-(1-e)*24).toFixed(1)}px)`;};
+  lab('mHel',hel,HEL_T,62); lab('mFat',fat,FAT_T,58);
+  // big 1,11 GA above pin head
+  const [px,py]=proj(pin.position.x,80,pin.position.z); const big=document.getElementById('big'),be=env(t,0.3,4.35,0.8,0.5);
+  big.style.opacity=be.toFixed(3); big.style.top=(py-290+(1-eOut(ramp(t,0.3,1.1)))*50).toFixed(1)+'px';
+  big.style.transform=`scale(${(0.94+0.06*eOut(ramp(t,0.3,1.1))).toFixed(4)})`;
+  card('c2',t,4.45,8.35);
+  card('c4',t,19.7,26.6,[22.55,23.3,24.2,25.1,25.8]);
+  card('c5',t,26.7,34.65,[30.35,31.65,33.55]);
+  card('c6',t,34.75,38.4,[34.9,35.15,35.4,35.65,37.15]);
+  card('c7',t,38.45,46,null);
+  document.getElementById('bar').style.transform=`scaleX(${eOut(ramp(t,39.1,40.2)).toFixed(4)})`;
+  drawSub(t);
+  document.getElementById('fade').style.opacity=ease(ramp(t,41.05,41.8)).toFixed(3);
+}
+window.render=render; window.DUR=DUR; render(0); window.READY=true;

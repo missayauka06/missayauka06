@@ -1,0 +1,110 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--or:#F5A623;--gr:#34D27B}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#000}
+body{font-family:Inter,"Noto Color Emoji",sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;inset:0;overflow:hidden}
+#maplayer{position:absolute;inset:0;overflow:hidden}
+#gl{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#svg{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#vig{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 85% 70% at 50% 46%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+#dim{position:absolute;inset:0;background:#06100c;opacity:0}
+#grad{position:absolute;left:0;right:0;bottom:0;height:760px;
+  background:linear-gradient(to top,rgba(0,0,0,.85) 0%,rgba(0,0,0,.55) 38%,rgba(0,0,0,0) 100%)}
+#credit{position:absolute;right:36px;top:54px;font-size:24px;font-weight:500;opacity:.72;
+  text-shadow:0 1px 4px rgba(0,0,0,.8);letter-spacing:.2px}
+.mk{position:absolute;left:0;top:0;will-change:transform,opacity}
+.pin{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;
+  background:var(--gr);border:6px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.ring{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;
+  border:5px solid var(--gr)}
+.poi{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:32px;
+  border:4px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.55)}
+.lab{position:absolute;top:-34px;left:0;transform:translateX(-50%);height:68px;padding:0 28px;border-radius:34px;white-space:nowrap;
+  display:flex;align-items:center;font-size:34px;font-weight:700;color:#fff;
+  background:rgba(12,16,14,.62);
+  border:1.5px solid rgba(255,255,255,.34);box-shadow:0 6px 20px rgba(0,0,0,.35);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.lab small{font-weight:500;opacity:.85;font-size:26px;margin-right:12px;letter-spacing:1px}
+#big{position:absolute;left:0;right:0;text-align:center;font-weight:800;font-size:210px;letter-spacing:-6px;
+  line-height:1;text-shadow:0 10px 40px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.6)}
+#big span{color:var(--or)}
+.card{position:absolute;left:70px;right:70px;border-radius:40px;padding:60px 60px;
+  background:rgba(255,255,255,.13);backdrop-filter:blur(30px) brightness(.68) saturate(125%);-webkit-backdrop-filter:blur(30px) brightness(.68) saturate(125%);
+  border:2px solid rgba(255,255,255,.34);box-shadow:0 30px 80px rgba(0,0,0,.35);opacity:0;will-change:transform,opacity}
+.kick{font-size:30px;font-weight:800;letter-spacing:5px;color:var(--or);margin-bottom:26px;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.h1{font-size:76px;font-weight:800;line-height:1.05;letter-spacing:-1.5px}
+.h2{font-size:42px;font-weight:500;opacity:.92;margin-top:18px;line-height:1.25}
+.row{display:flex;align-items:center;gap:30px;font-size:50px;font-weight:700;padding:22px 0;
+  border-top:1.5px solid rgba(255,255,255,.16)}
+.row:first-of-type{border-top:none}
+.ic{width:92px;height:92px;flex:none;border-radius:28px;background:rgba(255,255,255,.14);
+  display:flex;align-items:center;justify-content:center;font-size:52px}
+.row.sm{font-size:42px;padding:20px 0}
+.row.sm .ic{width:78px;height:78px;font-size:42px;border-radius:24px}
+.row .t small{display:block;font-size:30px;font-weight:500;opacity:.75;margin-bottom:4px}
+.bar{height:12px;border-radius:6px;background:var(--or);margin-top:44px;transform-origin:0 50%}
+#sub{position:absolute;left:40px;right:40px;bottom:130px;text-align:center;font-size:58px;font-weight:700;
+  line-height:1.22;letter-spacing:-.5px;text-shadow:0 3px 14px rgba(0,0,0,.75),0 1px 3px rgba(0,0,0,.8)}
+#sub .w{display:inline-block;will-change:transform,opacity}
+#sub .k{color:var(--or)}
+#sub .g{white-space:nowrap}
+#fade{position:absolute;inset:0;background:#000;opacity:0}
+</style><style>
+#haze{position:absolute;left:0;right:0;top:0;height:520px;background:linear-gradient(to bottom,rgba(20,26,30,.55),rgba(20,26,30,0));pointer-events:none}
+.mk .poi{display:none}
+.mk .lab{top:-80px;display:flex;gap:14px;padding:0 26px 0 14px}
+.mk .lab i{font-style:normal;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;border:3px solid #fff}
+.mk .lab:after{content:"";position:absolute;left:50%;bottom:-14px;margin-left:-12px;border:12px solid transparent;border-top-color:rgba(12,16,14,.62);border-bottom:0}
+</style></head><body>
+<div id="stage">
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <div id="haze"></div>
+  <div id="vig"></div>
+  <div class="mk" id="mHel"><div class="lab"><i style="background:#5b6cff">⛽</i>АЗС&nbsp;Helios</div></div>
+  <div class="mk" id="mFat"><div class="lab"><i style="background:#F08A24">☕</i>Кафе&nbsp;Fatima</div></div>
+  <div id="dim"></div>
+  <div id="grad"></div>
+  <div id="credit">Карта: Google</div>
+  <div id="big">1,11 <span>ГА</span></div>
+  <div class="card" id="c2" style="top:210px">
+    <div class="kick">МЕСТОПОЛОЖЕНИЕ</div>
+    <div class="h1">Сарыозек</div>
+    <div class="h2">трасса А3 · Алматы – Өскемен</div>
+  </div>
+  <div class="card" id="c4" style="top:300px">
+    <div class="kick">ЦЕЛЕВОЕ НАЗНАЧЕНИЕ</div>
+    <div class="row"><div class="ic">☕</div><div class="t">Кафе</div></div>
+    <div class="row"><div class="ic">🚗</div><div class="t">Автомойка</div></div>
+    <div class="row"><div class="ic">🏨</div><div class="t">Гостиница</div></div>
+    <div class="row"><div class="ic">🧖</div><div class="t">Сауна</div></div>
+    <div class="row"><div class="ic">🏡</div><div class="t">Жилой дом</div></div>
+  </div>
+  <div class="card" id="c5" style="top:420px">
+    <div class="kick">ИДЕИ ДЛЯ БИЗНЕСА</div>
+    <div class="row"><div class="ic">☕</div><div class="t">Кафе + автомойка</div></div>
+    <div class="row"><div class="ic">🏨</div><div class="t">Мини-гостиница для водителей</div></div>
+    <div class="row"><div class="ic">🏡</div><div class="t">Свой дом у трассы</div></div>
+  </div>
+  <div class="card" id="c6" style="top:300px">
+    <div class="kick">ДОКУМЕНТЫ</div>
+    <div class="row sm"><div class="ic">✅</div><div class="t">Частная собственность</div></div>
+    <div class="row sm"><div class="ic">✅</div><div class="t"><small>Кадастровый №</small>03-260-016-1877</div></div>
+    <div class="row sm"><div class="ic">✅</div><div class="t">Земли населённых пунктов</div></div>
+    <div class="row sm"><div class="ic">✅</div><div class="t">Участок делимый</div></div>
+    <div class="row sm"><div class="ic">✅</div><div class="t">Без обременений</div></div>
+  </div>
+  <div class="card" id="c7" style="top:560px;text-align:left">
+    <div class="kick" style="font-size:34px">ПРОДАЁТСЯ</div>
+    <div class="h1" style="font-size:96px">Участок<br><span style="color:var(--or)">1,11 га</span></div>
+    <div class="h2">Сарыозек · трасса А3</div>
+    <div class="bar" id="bar"></div>
+  </div>
+
+  
+  <div id="sub"></div>
+  <div id="fade"></div>
+</div>
+<script type="module" src="scene3d_script.js"></script>
+</body></html>
