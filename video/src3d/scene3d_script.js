@@ -144,11 +144,45 @@ function mkSauna(){const s=new THREE.Group();
   const rf=gable(15,11.5,4.2,M(0x4a3426,{roughness:.7}));rf.position.y=4.5;s.add(rf);
   const ch=box(1.4,4,1.4,M(0x777777));ch.position.set(4,7.2,-1.5);s.add(ch);
   const sg=signP('САУНА',7.5,2,'#4a3426');sg.position.set(0,3.3,5.05);s.add(sg); return s;}
-function mkHouse(){const s=new THREE.Group();
-  const b=box(16,6,12,M(0xf1efe9));b.position.y=3;s.add(b);
-  const rf=gable(17,13.5,5.5,M(0xa63d2a,{roughness:.6}));rf.position.y=6;s.add(rf);
-  for(const x of [-5,5]){const w=box(3,2.4,0.3,M(0x33465a,{roughness:.2,metalness:.3}));w.position.set(x,3.4,6.05);s.add(w);}
-  const dr=box(2.2,3.8,0.3,M(0x6b4a2e));dr.position.set(0,1.9,6.05);s.add(dr); return s;}
+function mkHouse(){const s=new THREE.Group(); // modern two-storey cottage
+  const add=(m,x,y,z)=>{m.position.set(x,y,z);s.add(m);return m;};
+  const wall=M(0xf3ece0,{roughness:.85}), wood=M(0xa8743f,{roughness:.8}), roofM=M(0x3a3f47,{roughness:.55}), stone=M(0x8d857b,{roughness:.95}),
+    glass=M(0xffd99a,{emissive:0xffc469,emissiveIntensity:.55,roughness:.15,metalness:.2}), dark=M(0x2b2f35,{roughness:.4,metalness:.3}),
+    lawn=M(0x5f9a48,{roughness:1}), hedge=M(0x3f7a3a,{roughness:1}), pave=M(0xd8d2c6,{roughness:.9});
+  add(box(30,0.3,24,lawn),1,0.15,0);
+  // main two-storey block
+  add(box(14.4,1,11.4,stone),-3.5,0.8,-1);
+  add(box(14,7,11,wall),-3.5,4.3,-1);
+  add(box(5,7,0.4,wood),-8,4.3,4.6);                      // wood cladding panel
+  const rf=gable(16,13,4.6,roofM);rf.position.set(-3.5,7.8,-1);s.add(rf);
+  add(box(16.2,0.35,0.6,dark),-3.5,7.85,5.3);              // eave trim
+  add(box(1.6,4,1.6,stone),-8.5,10.5,-2.5);                // chimney
+  // ground floor: panoramic glazing + door
+  add(box(6.2,3.4,0.3,glass),-1.6,2.9,4.6); add(box(6.6,0.3,0.4,dark),-1.6,4.7,4.65);
+  for(const x of [-3.7,-1.6,0.5]) add(box(0.25,3.4,0.35,dark),x,2.9,4.66);
+  add(box(2,3.4,0.3,M(0x6b4527,{roughness:.6})),-8,2.9,4.85); add(box(3.2,0.3,1.6,dark),-8,4.9,5.6); // door + canopy
+  // first floor: balcony with glass rail + windows
+  add(box(7,0.35,2.4,M(0xe4ddd0)),-1.6,5.4,5.9);
+  add(box(7,1.3,0.12,M(0xbfe3f0,{transparent:true,opacity:.45,roughness:.05})),-1.6,6.2,7.05);
+  add(box(5.2,2.6,0.3,glass),-1.6,6.6,4.6);
+  add(box(2.4,2.2,0.3,glass),-8,6.6,4.85);
+  add(box(0.3,2.2,2.4,glass),-10.6,6.4,0); add(box(0.3,2.2,2.4,glass),-10.6,3,0);
+  // single-storey wing with flat roof (garage + living)
+  add(box(9,4,10,wall),8,2,-1.5); add(box(9.6,0.45,10.6,dark),8,4.2,-1.5);
+  add(box(5.4,3,0.3,M(0x7c8590,{roughness:.5,metalness:.4})),9,1.6,3.6);
+  for(let i=0;i<5;i++) add(box(5.4,0.08,0.34,dark),9,0.5+i*0.6,3.62);
+  add(box(2,2,0.3,glass),5,2.4,3.6);
+  // driveway, path, hedges, trees, lamp
+  add(box(6,0.12,8.5,pave),9,0.36,8); add(box(2.2,0.12,6.5,pave),-8,0.36,9);
+  for(const x of [-14.5,-11,-5,-1,3]) add(box(3.4,1.1,1.1,hedge),x,0.85,11.4);
+  add(box(1.1,1.1,20,hedge),-14.6,0.85,1); add(box(1.1,1.1,20,hedge),15.4,0.85,1);
+  const tree=(x,z,k)=>{add(box(0.6,2.6*k,0.6,M(0x6b4a2e)),x,1.6*k,z);
+    const c=new THREE.Mesh(new THREE.SphereGeometry(2.3*k,16,12),M(0x4c8a3c,{roughness:1}));c.castShadow=true;add(c,x,3.9*k,z);
+    const c2=new THREE.Mesh(new THREE.SphereGeometry(1.6*k,14,10),M(0x5aa047,{roughness:1}));c2.castShadow=true;add(c2,x+0.9*k,5*k,z-0.4);};
+  tree(-13,7,1.05); tree(14,-8,1.2); tree(-12.5,-9,0.9);
+  for(const x of [-10,-6]){add(box(0.25,2,0.25,dark),x,1.3,10.5); add(new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),M(0xfff0c0,{emissive:0xffd98a,emissiveIntensity:1})),x,2.4,10.5);}
+  s.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  return s;}
 // layout: around the pin, arranged across the scene-4 view direction (az ~ -50)
 const DEV=(()=>{const az=-50*Math.PI/180,d=[Math.sin(az),-Math.cos(az)],r=[-d[1],d[0]];
   const items=[['cafe','☕','Кафе','#F08A24',mkCafe,0,0,22.9,24.6],['wash','🚗','Автомойка','#1f6fd6',mkWash,0,0,24.6,25.5],
@@ -159,7 +193,7 @@ const DEV=(()=>{const az=-50*Math.PI/180,d=[Math.sin(az),-Math.cos(az)],r=[-d[1]
     const el=document.createElement('div');el.className='mk';el.innerHTML=`<div class="lab"><i style="background:${col}">${ic}</i>${name}</div>`;
     document.getElementById('stage').insertBefore(el,document.getElementById('dim'));
     const rp=new THREE.Mesh(new THREE.RingGeometry(.9,1,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false}));rp.rotation.x=-Math.PI/2;rp.position.set(g.position.x,1,g.position.z);scene.add(rp);
-    return {r0:g.rotation.y-0.3,g,el,t0,t1,rp,h:{cafe:8,wash:9,hotel:20,sauna:10,house:12}[id]};});})();
+    return {r0:g.rotation.y-0.3,g,el,t0,t1,rp,h:{cafe:8,wash:9,hotel:20,sauna:10,house:12.5}[id]};});})();
 
 // ---- plot pin (3D)
 const pin=new THREE.Group(); { const [x,z]=P(...PIN); pin.position.set(x,0,z); }
